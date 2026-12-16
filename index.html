@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disiplina App - Peak Hours System</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{background:#0f0f0f;color:#fff;padding:16px;padding-bottom:40px}
+.header{background:linear-gradient(135deg,#00c853,#00e676);border-radius:20px;padding:20px;color:#000}
+.header h1{font-size:22px}
+.header p{font-size:13px;opacity:.7;margin-top:2px}
+.progress-box{background:#1e1e1e;border-radius:16px;padding:16px;margin-top:14px}
+.progress-bar{background:#333;height:12px;border-radius:10px;overflow:hidden;margin:10px 0}
+.progress-fill{background:#00e676;height:100%;width:0%;transition:.4s}
+.row{display:flex;justify-content:space-between;font-size:13px;color:#aaa}
+.row b{color:#fff;font-size:18px}
+.card{background:#1e1e1e;border-radius:16px;padding:14px;margin-top:12px;display:flex;gap:12px;align-items:flex-start;border:2px solid transparent}
+.card.done{border-color:#00e676;opacity:.75}
+.card.peak{border-color:#ff9800}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid #555;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;background:#111}
+.card.done .check{background:#00e676;border-color:#00e676;color:#000}
+.time{font-size:12px;color:#00e676;font-weight:700}
+.card.peak .time{color:#ff9800}
+.card h3{font-size:15px;margin:2px 0}
+.card p{font-size:12px;color:#aaa;line-height:1.4}
+.badge{display:inline-block;font-size:10px;padding:3px 8px;border-radius:20px;margin-top:6px;font-weight:700}
+.badge-peak{background:#ff9800;color:#000}
+.badge-rest{background:#2196f3;color:#fff}
+.badge-money{background:#00e676;color:#000}
+.target-box{background:#1e1e1e;border-radius:16px;padding:16px;margin-top:14px}
+.target-box input{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:18px;font-weight:700;margin-top:8px;outline:none;text-align:center}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;background:#00e676;color:#000;font-weight:800;font-size:15px;margin-top:12px;cursor:pointer}
+.btn2{background:#333;color:#fff}
+.small{font-size:11px;color:#666;text-align:center;margin-top:14px}
+textarea{width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;margin-top:8px;outline:none;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Good Morning, Chris 👋</h1>
+  <p id="dateText"></p>
+  <p style="margin-top:8px;font-weight:700">Peak Hours System • Rider Mode</p>
+</div>
+
+<div class="progress-box">
+  <div class="row"><span>Today's Progress</span><b id="percentText">0%</b></div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="row"><span id="doneText">0 of 7 tasks done</span><span>🔥 Streak: <b id="streakText">0</b> days</span></div>
+</div>
+
+<div id="list"></div>
+
+<div class="target-box">
+  <b>🎯 Target Kita Ngayon</b>
+  <input type="number" id="targetInput" placeholder="Ex: 1200" oninput="saveTarget()">
+  <div class="row" style="margin-top:10px"><span>Actual Kita Ngayon</span></div>
+  <input type="number" id="actualInput" placeholder="Ex: 950" oninput="saveActual()">
+  <p id="resultText" style="text-align:center;margin-top:10px;font-weight:700;color:#00e676"></p>
+</div>
+
+<div class="target-box">
+  <b>📝 Notes / Lesson Ngayon</b>
+  <textarea id="notesInput" rows="3" placeholder="Ex: Malakas sa Santiago ng tanghali, matumal sa..." oninput="saveNotes()"></textarea>
+</div>
+
+<button class="btn" onclick="resetDay()">🔄 Bagong Araw (Reset)</button>
+<button class="btn btn2" onclick="location.href='https://chrissmaster11-creator.github.io/gastrack/'">⛽ Buksan GasTrack</button>
+
+<p class="small">Disiplina App • Ginawa ni Chris • Hindi mawawala basta wag mag-clear cache</p>
+
+<script>
+const tasks=[
+{id:'t1',time:'6:30 - 7:30 AM',title:'☀️ Gising + Prep',desc:'Gising, wag cellphone 30 mins. Ligo, kain. Check motor: gas, gulong, preno, ilaw.',badge:''},
+{id:'t2',time:'7:30 - 10:30 AM',title:'🛵 Pang-Chill na Byahe',desc:'Pang-gas at pang-kain lang. Wag pilitin. Target: ₱200-300 lang. Pang-warm up.',badge:''},
+{id:'t3',time:'11:00 AM - 2:00 PM',title:'🔥 PEAK 1 - TANGHALI',desc:'DITO YUNG PERA. Wag tatambay. Accept lang ng accept. Pa-gas na, full charge na.',badge:'PEAK - PERA DITO',badgeClass:'badge-peak'},
+{id:'t4',time:'2:00 - 4:30 PM',title:'😴 Pahinga / Tulog',desc:'SIKRETO TO. Uwi, kain, tulog 1 oras. Charge phone at katawan. Wag magpuyat sa cellphone.',badge:'PAHINGA - BAWAL BYAHE',badgeClass:'badge-rest'},
+{id:'t5',time:'5:00 - 9:00 PM',title:'🌙 PEAK 2 - GABI',desc:'PANGALAWANG PERA. Hataw ulit. Pag 9PM na at nakuha target, UWI NA. Wag maghabol.',badge:'PEAK - PERA ULIT',badgeClass:'badge-peak'},
+{id:'t6',time:'9:00 - 9:30 PM',title:'💰 Bilang + Ipon',desc:'Kita - Gas = Tubo. Ipon kahit ₱50-100. Ilagay sa GasTrack.',badge:'IPON',badgeClass:'badge-money'},
+{id:'t7',time:'9:30 PM',title:'🛏️ Tulog Na',desc:'Tulog na pare. Bukas 6:30 gising ulit na may lakas.',badge:''},
+];
+let today=new Date().toDateString();
+let saved=JSON.parse(localStorage.getItem('routine_'+today)||'{}');
+let done=saved.done||{};
+let streak=parseInt(localStorage.getItem('streak')||'0');
+let lastDate=localStorage.getItem('lastDate');
+
+document.getElementById('dateText').innerText=new Date().toLocaleDateString('tl-PH',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+document.getElementById('targetInput').value=saved.target||'';
+document.getElementById('actualInput').value=saved.actual||'';
+document.getElementById('notesInput').value=saved.notes||'';
+
+function render(){
+  let list=document.getElementById('list');
+  list.innerHTML='';
+  let count=0;
+  tasks.forEach(t=>{
+    let isDone=done[t.id];
+    if(isDone) count++;
+    let div=document.createElement('div');
+    div.className='card'+(isDone?' done':'')+(t.badge.includes('PEAK')?' peak':'');
+    div.innerHTML=`<div class="check" onclick="toggle('${t.id}')">${isDone?'✓':''}</div><div><div class="time">${t.time}</div><h3>${t.title}</h3><p>${t.desc}</p>${t.badge?`<span class="badge ${t.badgeClass}">${t.badge}</span>`:''}</div>`;
+    list.appendChild(div);
+  });
+  let pct=Math.round(count/tasks.length*100);
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('percentText').innerText=pct+'%';
+  document.getElementById('doneText').innerText=count+' of '+tasks.length+' tasks done';
+  document.getElementById('streakText').innerText=streak;
+  let target=parseFloat(saved.target||0), actual=parseFloat(saved.actual||0);
+  if(target>0&&actual>0){
+    let diff=actual-target;
+    document.getElementById('resultText').innerText=diff>=0?`✅ Lagpas ka ng ₱${diff} sa target! Galing!`:`Kulang pa ng ₱${Math.abs(diff)} - kaya pa bukas!`;
+  }
+  if(count===tasks.length && lastDate!==today){
+    streak++; localStorage.setItem('streak',streak); localStorage.setItem('lastDate',today);
+    document.getElementById('streakText').innerText=streak;
+  }
+}
+function toggle(id){
+  done[id]=!done[id];
+  saved.done=done; localStorage.setItem('routine_'+today,JSON.stringify(saved));
+  render();
+}
+function saveTarget(){saved.target=document.getElementById('targetInput').value;localStorage.setItem('routine_'+today,JSON.stringify(saved));render();}
+function saveActual(){saved.actual=document.getElementById('actualInput').value;localStorage.setItem('routine_'+today,JSON.stringify(saved));render();}
+function saveNotes(){saved.notes=document.getElementById('notesInput').value;localStorage.setItem('routine_'+today,JSON.stringify(saved));}
+function resetDay(){
+  if(confirm('Reset ngayong araw? Magsisimula ulit sa 0.')){
+    localStorage.removeItem('routine_'+today); location.reload();
+  }
+}
+render();
+</script>
+</body>
+</html>
